@@ -313,22 +313,48 @@
   }
 
   /* ------------------------------ loading ----------------------------- */
-  // On GitHub Pages the live snapshot lives on the `live` branch and is read from raw.githubusercontent
-  // (a data-only branch push does not consume GitHub Pages' ~10 builds/hour quota). Locally the same-origin
-  // data.json is served live by server.mjs. Fall back to the committed data.json if raw is unreachable.
+  // On GitHub Pages the live snapshot is read from two places and the newer one wins:
+  //  1. GitHub REST contents API on the `live` branch — fresh (~60s CDN), but unauthenticated limit is
+  //     60 req/hour per IP, so it is throttled to one call per ~65s here in the page.
+  //  2. raw.githubusercontent.com on the same branch — no rate limit, but CDN-cached up to 5 minutes.
+  // A data-only branch push does not consume GitHub Pages' ~10 builds/hour quota. Locally server.mjs
+  // serves the same-origin data.json live. The committed data.json is the last-resort fallback.
   const RAW_DATA = 'https://raw.githubusercontent.com/KartBala07/HermesDashboard/live/data.json';
+  const API_DATA = 'https://api.github.com/repos/KartBala07/HermesDashboard/contents/data.json?ref=live';
   const REMOTE = location.hostname === 'kartbala07.github.io';
+  let lastApiAt = 0, apiBackoffUntil = 0;
+  const decodeApi = async res => {
+    if (res.status === 403 || res.status === 429) { apiBackoffUntil = Date.now() + 900000; throw new Error('api ' + res.status); }
+    if (!res.ok) throw new Error('api ' + res.status);
+    const j = await res.json();
+    const bin = atob((j.content || '').replace(/\s/g, ''));
+    const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+    return JSON.parse(new TextDecoder().decode(bytes));
+  };
   async function fetchData() {
-    const urls = REMOTE ? [RAW_DATA, 'data.json'] : ['data.json'];
-    let lastErr;
-    for (const u of urls) {
-      try {
-        const res = await fetch(u + '?t=' + Date.now(), { cache: 'no-store' });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        return await res.json();
-      } catch (e) { lastErr = e; }
+    if (!REMOTE) {
+      const res = await fetch('data.json?t=' + Date.now(), { cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      D.source = 'local';
+      return res.json();
     }
-    throw lastErr || new Error('no data source');
+    const rawP = fetch(RAW_DATA + '?t=' + Date.now(), { cache: 'no-store' })
+      .then(r => r.ok ? r.json() : Promise.reject(new Error('raw ' + r.status)))
+      .catch(e => { D.rawErr = String(e.message || e); return null; });
+    let apiP = Promise.resolve(null);
+    if (Date.now() > Math.max(lastApiAt + 65000, apiBackoffUntil)) {
+      lastApiAt = Date.now();
+      apiP = fetch(API_DATA + '&t=' + Date.now(), { cache: 'no-store' })
+        .then(decodeApi)
+        .catch(e => { D.apiErr = String(e.message || e); return null; });
+    }
+    const [raw, api] = await Promise.all([rawP, apiP]);
+    if (api && (!raw || api.generated_at >= raw.generated_at)) { D.source = 'api'; return api; }
+    if (raw) { D.source = 'raw'; return raw; }
+    const res = await fetch('data.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    D.source = 'fallback';
+    return res.json();
   }
 
   async function load(manual) {
