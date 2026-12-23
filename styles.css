@@ -104,6 +104,7 @@ h2 { font-size: 13px; font-weight: 600; color: var(--muted); margin: 0 0 10px; l
 .stat-label { font-size: 12px; color: var(--muted); }
 .stat-val { font-size: 26px; font-weight: 620; letter-spacing: -0.02em; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .stat-sub { font-size: 12px; color: var(--faint); line-height: 1.35; }
+.stat-sub span { white-space: nowrap; }
 
 /* ---------- live ---------- */
 .pulse {

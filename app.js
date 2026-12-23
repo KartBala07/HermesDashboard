@@ -80,25 +80,25 @@
           <div class="hero-sub">${live.count
             ? `${live.count} active session${live.count > 1 ? 's' : ''} · ${esc(models.join(', ') || '—')}`
             : 'Idle — nothing to keep the Mac up for.'}</div>
-          <div class="hero-sub power-line">${d.power && d.power.sleep_disabled
-            ? `Mac stays awake with the lid closed · ${esc(d.power.reason || '')}`
-            : `Mac can sleep on lid close · ${esc((d.power && d.power.reason) || 'idle')}`}</div>
+          <div class="hero-sub power-line" title="${esc((d.power && d.power.reason) || '')}">${d.power && d.power.sleep_disabled
+            ? 'Mac stays awake while the lid is closed'
+            : 'Mac can sleep when the lid closes'}</div>
         </div>
         <div class="hero-stats">
           <div class="card stat">
             <span class="stat-label">Tokens today</span>
             <span class="stat-val" id="statToday">${fmtTok(today.total)}</span>
-            <span class="stat-sub">${fmtTok(today.input)} in · ${fmtTok(today.output)} out · ${fmtTok(today.cache_read)} cached</span>
+            <span class="stat-sub"><span>${fmtTok(today.input)} in</span> · <span>${fmtTok(today.output)} out</span> · <span>${fmtTok(today.cache_read)} cached</span></span>
           </div>
           <div class="card stat">
             <span class="stat-label">Cached today</span>
             <span class="stat-val" id="statCached">${fmtTok(today.cache_read)}</span>
-            <span class="stat-sub">${today.total ? Math.round(today.cache_read / today.total * 100) + '% read from prompt cache' : 'prompt cache reads'}</span>
+            <span class="stat-sub"><span>${today.total ? Math.round(today.cache_read / today.total * 100) + '% of tokens' : 'prompt cache'}</span> <span>read from prompt cache</span></span>
           </div>
           <div class="card stat">
             <span class="stat-label">Sessions today</span>
             <span class="stat-val" id="statSessions">${NF.format(today.sessions || 0)}</span>
-            <span class="stat-sub">${NF.format(all.sessions || 0)} all time · ${fmtTok(all.total)} tokens</span>
+            <span class="stat-sub"><span>${NF.format(all.sessions || 0)} all time</span> · <span>${fmtTok(all.total)} tokens</span></span>
           </div>
         </div>
       </section>`;
