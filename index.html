@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#100f0e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Hermes">
+<title>Hermes · Activity</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="styles.css?v=2">
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 18V9.5M9.3 18V5M14.7 18v-7M20 18V7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+      </svg>
+      <span class="brand-name">Hermes</span>
+      <span class="brand-sub">activity</span>
+    </div>
+    <div class="top-right">
+      <span class="chip power" id="powerChip" title="AwakeGuard">—</span>
+      <span class="conn" id="conn"><i class="dot"></i><span id="connText">connecting</span></span>
+      <span class="updated" id="updated">—</span>
+      <button class="icon-btn" id="refresh" aria-label="Refresh now" title="Refresh now">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="app" aria-live="polite">
+    <div class="loading" id="loading">Loading snapshot…</div>
+  </main>
+
+  <footer class="foot">
+    <span id="footHost">—</span>
+    <span class="sep">·</span>
+    <a href="https://github.com/KartBala07/HermesDashboard" target="_blank" rel="noopener">source</a>
+  </footer>
+</div>
+<script src="app.js?v=2"></script>
+</body>
+</html>
