@@ -6,6 +6,11 @@ cd "$(dirname "$0")"
 export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 LOG="$HOME/.hermes/cache/hermesdash-publish.log"
 
+# single instance — the guard LaunchAgent and the dashboard LaunchAgent may both fire
+LOCK="$HOME/.hermes/cache/hermesdash-publish.lock"
+mkdir "$LOCK" 2>/dev/null || exit 0
+trap 'rmdir "$LOCK" 2>/dev/null' EXIT
+
 NODE="$(command -v node 2>/dev/null || true)"
 [ -z "$NODE" ] && NODE="$(ls -1 "$HOME"/.hermes/tools/node-*/bin/node 2>/dev/null | tail -1)"
 [ -z "$NODE" ] && { echo "$(date '+%F %T') node not found" >> "$LOG"; exit 1; }
