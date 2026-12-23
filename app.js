@@ -313,13 +313,29 @@
   }
 
   /* ------------------------------ loading ----------------------------- */
+  // On GitHub Pages the live snapshot lives on the `live` branch and is read from raw.githubusercontent
+  // (a data-only branch push does not consume GitHub Pages' ~10 builds/hour quota). Locally the same-origin
+  // data.json is served live by server.mjs. Fall back to the committed data.json if raw is unreachable.
+  const RAW_DATA = 'https://raw.githubusercontent.com/KartBala07/HermesDashboard/live/data.json';
+  const REMOTE = location.hostname === 'kartbala07.github.io';
+  async function fetchData() {
+    const urls = REMOTE ? [RAW_DATA, 'data.json'] : ['data.json'];
+    let lastErr;
+    for (const u of urls) {
+      try {
+        const res = await fetch(u + '?t=' + Date.now(), { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return await res.json();
+      } catch (e) { lastErr = e; }
+    }
+    throw lastErr || new Error('no data source');
+  }
+
   async function load(manual) {
     if (D.loading) return;
     D.loading = true;
     try {
-      const res = await fetch('data.json?t=' + Date.now(), { cache: 'no-store' });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      const data = await res.json();
+      const data = await fetchData();
       if (!data || !data.totals) throw new Error('malformed snapshot');
       const prev = D.data && D.data.generated_at;
       D.data = data;

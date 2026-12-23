@@ -19,15 +19,18 @@ No message contents are exported. Titles, model names, token counts and timings 
 
 ## How the hosted copy updates
 
-GitHub Pages is static, so a small LaunchAgent (`~/Library/LaunchAgents/com.bala.hermesdash.plist`) runs `publish.sh`
-every 60 seconds on this Mac:
+GitHub Pages is static and allows roughly 10 site builds per hour, so live data is NOT committed to `main`.
+Instead the page on `main` fetches the snapshot from `raw.githubusercontent.com/KartBala07/HermesDashboard/live/data.json`,
+and `publish.sh` pushes `data.json` as a single-commit orphan branch `live` (a branch push does not trigger a Pages build):
 
 1. `node export.mjs` → rebuilds `data.json` (left untouched when nothing changed)
-2. if it changed → `git commit` + `git push origin main`
+2. if it changed → `git push -f origin <commit>:refs/heads/live`
 
-GitHub Pages then redeploys in ~30–60 s. The page re-fetches `data.json` every 20 s (cache-busted), so the phone
-view trails the Mac by about a minute while something is running. When the Mac sleeps, the snapshot simply stays
-where it was until it wakes. `publish.sh` also collapses history past 60 commits so the repo stays small.
+The publisher runs from the already-loaded guard LaunchAgent (`~/Library/LaunchAgents/com.bala.hermesawake`)
+via `~/.hermes/bin/hermes-awake-run.sh`, throttled to about once a minute. Those are launchd-owned, so publishing
+keeps working while Hermes is closed and the lid is shut. `~/Library/LaunchAgents/com.bala.hermesdash.plist` is a
+second, direct trigger that loads at login. Raw content shows up within ~1 minute; the page re-fetches every 20 s
+(cache-busted). When the Mac sleeps, the snapshot simply stays where it was until it wakes.
 
 ## Local development
 

@@ -1,6 +1,9 @@
 #!/bin/bash
-# Re-export the Hermes snapshot and push it to GitHub Pages when anything changed.
-# Run by the LaunchAgent com.bala.hermesdash every 60s (and safe to run by hand).
+# Re-export the Hermes snapshot and publish it to the `live` branch when anything changed.
+# The GitHub Pages site (main branch) fetches data.json from raw.githubusercontent.com/KartBala07/
+# HermesDashboard/live/data.json — pushing a data-only branch does NOT consume a Pages build
+# (Pages allows ~10 builds/hour), and raw updates show up within about a minute.
+# Run by the launchd-owned guard wrapper (~every 60s); safe to run by hand.
 set -u
 cd "$(dirname "$0")"
 export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
@@ -18,21 +21,18 @@ NODE="$(command -v node 2>/dev/null || true)"
 out="$("$NODE" export.mjs 2>&1)" || { echo "$(date '+%F %T') export failed: $out" >> "$LOG"; exit 1; }
 case "$out" in *'"changed":true'*) ;; *) exit 0 ;; esac
 
-git add -A data.json
-git diff --cached --quiet && exit 0
-git commit -q -m "data: $(date '+%Y-%m-%d %H:%M') snapshot"
-if ! git push -q origin main; then
-  echo "$(date '+%F %T') push failed" >> "$LOG"
+# Publish data.json as a single-commit orphan branch (no history growth, no Pages rebuild).
+blob="$(git hash-object -w data.json)" || exit 1
+tree="$(printf '100644 blob %s\tdata.json\n' "$blob" | git mktree)" || exit 1
+commit="$(printf 'snapshot %s\n' "$(date -u '+%Y-%m-%dT%H:%M:%SZ')" | git commit-tree "$tree")" || exit 1
+if git push -qf origin "$commit:refs/heads/live"; then
+  echo "$(date '+%F %T') published $out" >> "$LOG"
+else
+  echo "$(date '+%F %T') push to live failed" >> "$LOG"
   exit 1
 fi
-echo "$(date '+%F %T') published $out" >> "$LOG"
 
-# Keep the repo small: once history grows past 60 commits, collapse it to one snapshot commit.
-n="$(git rev-list --count HEAD 2>/dev/null || echo 0)"
-if [ "$n" -gt 60 ]; then
-  git checkout -q --orphan compacted
-  git add -A
-  git commit -q -m "snapshot: $(date '+%Y-%m-%d %H:%M')"
-  git branch -M compacted main
-  git push -qf origin main && echo "$(date '+%F %T') history compacted (was $n commits)" >> "$LOG"
+# keep the log small
+if [ "$(wc -l < "$LOG" 2>/dev/null || echo 0)" -gt 2000 ]; then
+  tail -500 "$LOG" > "$LOG.tmp" && mv "$LOG.tmp" "$LOG"
 fi
